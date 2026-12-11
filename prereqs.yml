@@ -4,3 +4,5 @@
 runtime:
   requires:
     perl: '5.014'
+    # sftp(), and so write() and the backups, load it through Net::OpenSSH.
+    Net::SFTP::Foreign: '0'
