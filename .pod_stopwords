@@ -32,6 +32,7 @@ backends
 BackPAN
 backtick
 basename
+Baugh
 bdraco
 Bool
 bugtracker
@@ -130,6 +131,7 @@ LDAPS
 LDIF
 lifecycle
 Lightsey
+LLC
 lookups
 loopback
 lowercased
@@ -204,6 +206,7 @@ scaffolded
 scp
 sftp
 SHA
+SLAAC
 SMTP
 SRV
 sshd
@@ -238,6 +241,7 @@ TLDs
 TLS
 TODO
 toolchain
+Troglodyne
 Trost
 truthy
 TTY

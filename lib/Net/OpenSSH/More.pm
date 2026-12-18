@@ -1,6 +1,6 @@
 package Net::OpenSSH::More;
 
-#ABSTRACT: Net::OpenSSH submodule with many useful features
+#ABSTRACT: A subclass of Net::OpenSSH with many useful features
 
 use 5.014;
 use strict;
@@ -1061,7 +1061,7 @@ C<use_operistent_shell> - Boolean - Whether or not to use the persistent shell.
 
 C<command> - LIST of components combined together to make a shell command.
 
-Returns LIST STDOUT, STDERR, and exit code from executed command.
+Returns a list of Str or Int: STDOUT, STDERR, and the exit code of the command.
 
     my ($out,$err,$ret) = $ssh->cmd(qw{ip addr show});
 
@@ -1229,7 +1229,7 @@ B<Output>
 The output from eval_full() is based on the return value of the input
 coderef. Return context is preserved for the coderef.
 
-Returns what the code returns: a list in list context, and the first value in
+Returns a list of Any: what the code returns in list context, and the first value in
 scalar context.
 
 All error states will generate exceptions: it dies when the remote perl cannot
