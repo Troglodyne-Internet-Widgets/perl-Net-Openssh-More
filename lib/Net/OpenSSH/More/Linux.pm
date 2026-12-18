@@ -1,6 +1,6 @@
 package Net::OpenSSH::More::Linux;
 
-#ABSTRACT: Useful subcommands for linux machines
+#ABSTRACT: Useful methods for Linux machines
 
 use 5.014;
 use strict;
@@ -20,7 +20,7 @@ Net::OpenSSH::More::Linux
 =head1 DESCRIPTION
 
 This module contains useful methods to complement the parent's when in use on
-all linux environments.
+all Linux environments.
 
 =head1 ASSUMPTIONS
 
@@ -55,7 +55,7 @@ my $get_addrs_for_iface = sub {
 
 =head2 get_primary_adapter($use_local)
 
-So, on linux, there's no "primary" adapter, just the "correct" adapter
+So, on Linux, there's no "primary" adapter, just the "correct" adapter
 for whatever given route. As such, what's the best way to determine
 this?
 
@@ -105,8 +105,8 @@ sub get_primary_adapter {
 Returns HASH of the IPv4 & IPv6 SLAAC addresses of an optionally provided interface.
 If no interfaces is provided, use the default interface.
 
-CAVEATS: This uses the 'ip' tool, so if your system is too old for this, perhaps consider
-writing your own getter for local IPs.
+CAVEATS: This uses the C<ip> tool, so if your system is too old for this, perhaps consider
+writing your own way to read the local IPs.
 
     my %ips = $ssh->get_remote_ips('eth0');
 
@@ -153,7 +153,7 @@ Effectively the same thing as `cp -a $SOURCE $DEST` on the remote server.
 
 =back
 
-Returns the list that C<cmd> returns: STDOUT, STDERR and the exit code of C<cp>.
+Returns a list of Str or Int, as C<cmd> does: STDOUT, STDERR and the exit code of C<cp>.
 
     $ssh->copy( '/etc/hosts', '/etc/hosts.orig' );
 
