@@ -294,7 +294,10 @@ $init_ssh = sub {
         }
         $opts->{'strict_mode'} = 0;
 
+        # The caller's options go first, because ssh keeps the first value
+        # that it reads for an option.  So a caller can check host keys.
         $opts->{'master_opts'} = [
+            @{ $opts->{'_caller_master_opts'} },
             '-o' => 'StrictHostKeyChecking=no',
             '-o' => 'GSSAPIAuthentication=no',
             '-o' => 'UserKnownHostsFile=/dev/null',
@@ -735,6 +738,23 @@ waiting for a machine that is still being built, whose authorized_keys is
 written well after sshd starts answering -- and lower retry_max, or pass
 no_agent, if that machine is also likely to be counting.
 
+=item
+
+master_opts - An ARRAYREF of options for the ssh of the master, as Net::OpenSSH
+takes them.  They go before the options of this module, and ssh keeps the first
+value that it reads for an option.  So they win.  By default this module checks
+no host key.  To check host keys against a file of known hosts, pass this:
+
+    master_opts => [
+        -o => 'StrictHostKeyChecking=yes',
+        -o => "UserKnownHostsFile=$known_hosts",
+    ],
+
+They apply only to a master that this object starts.  A connection from the
+cache, or a master that the environment names, keeps the options that it was
+opened with.  So pass no_cache with them, and do not set
+NET_OPENSSH_MASTER_<host>_<user>.
+
 =back
 
 =back
@@ -780,7 +800,10 @@ sub new {
 
     # Set defaults, check if we can return early
     %opts = ( %defaults, %opts );
-    $opts{'_cache_index'} = "$opts{'user'}_$opts{'host'}_$opts{'port'}";
+
+    # Kept apart, because each attempt to connect builds master_opts again.
+    $opts{'_caller_master_opts'} = delete( $opts{'master_opts'} ) // [];
+    $opts{'_cache_index'}        = "$opts{'user'}_$opts{'host'}_$opts{'port'}";
 
     # A cached object is only worth having if it still reaches the machine it
     # was built for. Rebuild a host at the same address -- which is an ordinary
