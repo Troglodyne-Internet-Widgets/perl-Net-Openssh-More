@@ -1,6 +1,6 @@
 # NAME
 
-Net::OpenSSH::More - Net::OpenSSH submodule with many useful features
+Net::OpenSSH::More - A subclass of Net::OpenSSH with many useful features
 
 # VERSION
 
@@ -21,7 +21,7 @@ my $ssh = Net::OpenSSH::More->new(
 
 # DESCRIPTION
 
-Submodule of Net::OpenSSH that contains many methods that were
+A subclass of Net::OpenSSH that contains many methods that were
 otherwise left "as an exercise to the reader" in the parent module.
 
 Highlights:
@@ -102,8 +102,28 @@ along with the following keys:
     waiting for a machine that is still being built, whose authorized\_keys is
     written well after sshd starts answering -- and lower retry\_max, or pass
     no\_agent, if that machine is also likely to be counting.
+    - master\_opts - An ARRAYREF of options for the ssh of the master, as Net::OpenSSH
+    takes them.  They go before the options of this module, and ssh keeps the first
+    value that it reads for an option.  So they win.  By default this module checks
+    no host key.  To check host keys against a file of known hosts, pass this:
+
+        ```perl
+        master_opts => [
+            -o => 'StrictHostKeyChecking=yes',
+            -o => "UserKnownHostsFile=$known_hosts",
+        ],
+        ```
+
+        They apply only to a master that this object starts.  A connection from the
+        cache, or a master that the environment names, keeps the options that it was
+        opened with.  So pass no\_cache with them, and do not set
+        NET\_OPENSSH\_MASTER\_&lt;host>\_&lt;user>.
 
 RETURNS a Net::OpenSSH::More object.
+
+```perl
+my $ssh = Net::OpenSSH::More->new( host => 'host.test', user => 'tester', retry_max => 3 );
+```
 
 ### A note on Authentication order
 
@@ -117,7 +137,7 @@ If all methods therein fail, we will die, as nothing will likely work at that po
 It is important to be aware of this if your remove host has something like fail2ban or cPHulkd
 enabled which monitors and blocks access based on failed login attempts. If this is you,
 ensure that you have not configured things in a way as to accidentally lock yourself out
-of the remote host just because you fatfingered a connection detail in the constructor.
+of the remote host just because you mistyped a connection detail in the constructor.
 
 ### A note on file permissions
 
@@ -132,20 +152,35 @@ It dies, and names the file, its mode and the bits that are not allowed, if:
 So a .ssh directory of 0700, 0710, 0750 or 0755 is accepted, and so is a config of 0644.
 A key must be 0600, 0400 or stricter.
 
-## use\_persistent\_shell
+## use\_persistent\_shell($use\_shell)
 
 Pass "defined but falsy/truthy" to this to enable using the persistent shell or deactivate its' use.
-Returns either the value you just set or the value it last had (if arg is not defined).
 
-## copy
+- use\_shell - Bool - optional: true to use the persistent shell, false not to
+
+Returns Bool: the value you just set, or the value it last had if `use_shell` is not defined.
+
+```perl
+$ssh->use_persistent_shell(0);
+```
+
+## copy($source, $dest)
 
 Copies $SOURCE file on the remote machine to $DEST on the remote machine.
 If you want to sync/copy files from remote to local or vice/versa, use
 the sftp accessor (Net::SFTP::Foreign) instead.
 
-Dies in this module, as this varies on different platforms (GNU/LINUX, Windows, etc.)
+- source - Str - the path of the file to copy, on the remote machine
+- dest - Str - the path of the copy, on the remote machine
 
-## **backup\_files (FILES)**
+Dies in this module, as this varies on different platforms (GNU/LINUX, Windows, etc.)
+A subclass such as [Net::OpenSSH::More::Linux](https://metacpan.org/pod/Net%3A%3AOpenSSH%3A%3AMore%3A%3ALinux) implements it.
+
+```
+$ssh->copy( '/etc/hosts', '/etc/hosts.orig' );
+```
+
+## backup\_files(@files)
 
 Backs up files which you wish to later restore to their original state. If the file does
 not currently exist then the method will still store a reference for later file deletion.
@@ -159,18 +194,20 @@ to be a "non-portable" method -- use the Linux.pm subclass of this if you want t
 to actually backup files without dying, or subclass your own for Windows, however they
 choose to implement \`copy\` with their newfangled(?) SSH daemon.
 
-`FILES` - LIST - File(s) to backup.
+- @files - Str - the path of each file to back up
 
-`STASH` - BOOL - mv files on backup instead of cp.  This will make sure FILES arg path no
-                  longer exists at all so a fresh FILE can be written during run.
+Returns nothing.  Dies when the SFTP connection cannot be made, and, in this
+module, when a file exists, because `copy` dies here.
 
+```perl
 my $file = '/path/to/file.txt';
-$ssh->backup\_files($file);
+$ssh->backup_files($file);
 
 my @files = ( '/path/to/file.txt', '/path/to/file2.txt' );
-$ssh->backup\_files(@files);
+$ssh->backup_files(@files);
+```
 
-## **restore\_files (FILES)**
+## restore\_files(@files)
 
 Restores specific file(s) backed up using backup\_files(), or all the backup files if none
 are specified, to their previous state.
@@ -179,11 +216,15 @@ If the file in question DID NOT exist when backup\_files was last invoked for th
 then the file will instead be deleted, as that was the state of the file previous to
 actions taken in your test or script.
 
-`FILES` - (Optional) - LIST - File(s) to restore.
+- @files - Str - optional: the path of each file to restore, or every file that was backed up when there is none
 
+Returns nothing.  Dies when the SFTP connection cannot be made.
+
+```perl
 my $file = '/path/to/file.txt';
-$ssh->backup\_files($file);
-$ssh->restore\_files();
+$ssh->backup_files($file);
+$ssh->restore_files();
+```
 
 ## DESTROY
 
@@ -193,20 +234,24 @@ the parent's destructor kicks in:
 \* Return early if you aren't the PID which created the object.
 \* Restore any files backed up with backup\_files earlier.
 
-## diag
+## diag(@msgs)
 
 Print a diagnostic message to STDOUT.
 Optionally prefixed by what you passed in as $opts{'output\_prefix'} in the constructor.
 I use this in several places when $opts{'debug'} is passed to the constructor.
 
-ACCEPTS LIST of messages.
+- @msgs - Str - each message, which gets a line of its own
 
-RETURNS undef.
+Returns nothing.
+
+```
+$ssh->diag('Connected');
+```
 
 ## cmd
 
 Execute specified command via SSH. If first arg is HASHREF, then it uses that as options.
-Command is specifed as a LIST, as that's the easiest way to ensure escaping is done correctly.
+Command is specified as a LIST, as that's the easiest way to ensure escaping is done correctly.
 
 $opts HASHREF:
 `no_stderr` - Boolean - Whether or not to discard STDERR.
@@ -214,7 +259,7 @@ $opts HASHREF:
 
 `command` - LIST of components combined together to make a shell command.
 
-Returns LIST STDOUT, STDERR, and exit code from executed command.
+Returns a list of Str or Int: STDOUT, STDERR, and the exit code of the command.
 
 ```perl
 my ($out,$err,$ret) = $ssh->cmd(qw{ip addr show});
@@ -225,7 +270,7 @@ then commands are executed in a persistent Expect session to cut down on forks,
 and in general be more efficient.
 
 However, some things can hang this up.
-Unterminated Heredoc & strings, for instance.
+A heredoc or a string that does not end, for instance.
 Also, long running commands that emit no output will time out.
 Also, be careful with changing directory;
 this can cause unexpected side-effects in your code.
@@ -243,27 +288,54 @@ BUGS:
 
 In no\_persist mode, stderr and stdout are merged, making the $err parameter returned less than useful.
 
-## cmd\_exit\_code
+## cmd\_exit\_code(@args)
 
 Same thing as cmd but only returns the exit code.
 
-### **write (FILE,CONTENT,\[MOD\],\[OWN\])**
+- @args - the arguments of `cmd`: an optional HASHREF of options, and the command
+
+Returns Int, the exit code of the command.  Dies when no command is given, as `cmd` does.
+
+```perl
+my $code = $ssh->cmd_exit_code(qw{test -d /tmp});
+```
+
+## sftp
+
+The [Net::SFTP::Foreign](https://metacpan.org/pod/Net%3A%3ASFTP%3A%3AForeign) object of the connection.  It is made on the first
+call, and the same object is returned after that.
+
+Returns a Net::SFTP::Foreign object.  Dies when the SFTP connection cannot be
+made, with the error of the connection.
+
+```perl
+my $content = $ssh->sftp->get_content('/etc/hostname');
+```
+
+## write($file, $content, $mode, $owner, $group)
 
 Write a file.
 
-`FILE` - Absolute path to file.
-`CONTENT` - Content to write to file.
-`MOD` - File mode.
-`OWN` - File owner. Defaults to the user you connected as.
-`GRP` - File group. Defaults to OWN.
+- file - Str - the absolute path of the file
+- content - Str - what to write to the file
+- mode - Str - optional: the mode of the file
+- owner - Str - optional: the owner of the file, as a name or a number.  Defaults to the user you connected as, when `group` is given.
+- group - Str - optional: the group of the file, as a name or a number.  Defaults to `owner`.
 
-Returns true if all actions are successful, otherwise warn/die about the error.
+The file is written over SFTP.  When `owner` or `group` is given, the
+remote `chown` command then changes the owner and the group of the file.
+This command runs outside the persistent shell.
+
+Returns true when the last step succeeded: the chown when `owner` or
+`group` is given, and the write when they are not.
+Warns when the write or the chown fails, and says why.  Dies when `file` or
+`content` is not defined, or when the SFTP connection cannot be made.
 
 ```
 $ssh->write($filename,$content,'600','root');
 ```
 
-### **eval\_full( options )**
+## eval\_full(%options)
 
 Run Perl code on the remote system and return the results.
 interpreter defaults to /usr/bin/perl.
@@ -283,7 +355,12 @@ exe  - Path to perl executable. Optional.
 The output from eval\_full() is based on the return value of the input
 coderef. Return context is preserved for the coderef.
 
-All error states will generate exceptions.
+Returns a list of Any: what the code returns in list context, and the first value in
+scalar context.
+
+All error states will generate exceptions: it dies when the remote perl cannot
+be started or its pipes cannot be closed, and with the error of the code when
+the code dies.
 
 **Caveats**
 
@@ -298,12 +375,19 @@ be loaded inside the coderef with `require`.
 my $greeting_message = $ssh->eval_full( code => sub { return "Hello $_[0]";}, args => [$name] );
 ```
 
-### cmd\_stream
+## cmd\_stream(@cmd)
 
 Pretty much the same as running cmd() with one important caveat --
 all output is formatted with the configured prefix and \*streams\* to STDOUT.
 Useful for remote test harness building.
-Returns (exit\_code), as in this context that should be all you care about.
+
+- @cmd - Str - the components of the command
+
+Returns Int, the exit code of the command, as in this context that should be all you care about.
+
+```perl
+my $code = $ssh->cmd_stream(qw{prove -lv t/});
+```
 
 You may be asking, "well then why not use system?" That does not support
 the prefixing I'm doing here. Essentially we provide a custom line reader
@@ -317,7 +401,7 @@ so if you want that, don't use this.
 
 cPanel, L.L.C. - in particularly the QA department (which the authors once were in).
 Many of the ideas for this module originated out of lessons learned from our time
-writing a ssh based remote teststuite for testing cPanel & WHM.
+writing a ssh based remote test suite for testing cPanel & WHM.
 
 Chris Eades - For the original module this evolved from at cPanel over the years.
 
@@ -373,8 +457,10 @@ in the Software without restriction, including without limitation the rights
 to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
+
 The above copyright notice and this permission notice shall be included in all
 copies or substantial portions of the Software.
+
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
 FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
