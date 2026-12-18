@@ -31,7 +31,7 @@ Net::OpenSSH::More
 
 =head1 DESCRIPTION
 
-Submodule of Net::OpenSSH that contains many methods that were
+A subclass of Net::OpenSSH that contains many methods that were
 otherwise left "as an exercise to the reader" in the parent module.
 
 Highlights:
@@ -755,7 +755,7 @@ If all methods therein fail, we will die, as nothing will likely work at that po
 It is important to be aware of this if your remove host has something like fail2ban or cPHulkd
 enabled which monitors and blocks access based on failed login attempts. If this is you,
 ensure that you have not configured things in a way as to accidentally lock yourself out
-of the remote host just because you fatfingered a connection detail in the constructor.
+of the remote host just because you mistyped a connection detail in the constructor.
 
 =head3 A note on file permissions
 
@@ -1030,7 +1030,7 @@ sub diag {
 =head2 cmd
 
 Execute specified command via SSH. If first arg is HASHREF, then it uses that as options.
-Command is specifed as a LIST, as that's the easiest way to ensure escaping is done correctly.
+Command is specified as a LIST, as that's the easiest way to ensure escaping is done correctly.
 
 $opts HASHREF:
 C<no_stderr> - Boolean - Whether or not to discard STDERR.
@@ -1047,7 +1047,7 @@ then commands are executed in a persistent Expect session to cut down on forks,
 and in general be more efficient.
 
 However, some things can hang this up.
-Unterminated Heredoc & strings, for instance.
+A heredoc or a string that does not end, for instance.
 Also, long running commands that emit no output will time out.
 Also, be careful with changing directory;
 this can cause unexpected side-effects in your code.
@@ -1315,7 +1315,7 @@ sub cmd_stream {
 
 cPanel, L.L.C. - in particularly the QA department (which the authors once were in).
 Many of the ideas for this module originated out of lessons learned from our time
-writing a ssh based remote teststuite for testing cPanel & WHM.
+writing a ssh based remote test suite for testing cPanel & WHM.
 
 Chris Eades - For the original module this evolved from at cPanel over the years.
 
