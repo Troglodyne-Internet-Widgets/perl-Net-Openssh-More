@@ -97,6 +97,47 @@ subtest_streamed "each attempt gets a short control socket of its own" => sub {
     ok( !exists $got[0]{'ctl_dir'}, "and leaves Net::OpenSSH no directory to pick a long name in" );
 };
 
+subtest_streamed "the master_opts of the caller come first, on every attempt" => sub {
+    local %Net::OpenSSH::More::cache;
+    local $Net::OpenSSH::More::disable_destructor = 1;
+
+    my $listener = IO::Socket::INET->new(
+        'LocalAddr' => '127.0.0.1',
+        'Listen'    => 5,
+        'Proto'     => 'tcp',
+    );
+    ok( $listener, "Bound a listener for the reachability check" ) or return;
+
+    my @got;
+    my $parent_mock = Test::MockModule->new('Net::OpenSSH');
+    $parent_mock->redefine(
+        'new'          => sub { my ( $class, %args ) = @_; push @got, \%args; return bless {}, $class; },
+        'error'        => sub { return @got < 2 ? 'master would not come up' : 0; },
+        'check_master' => sub { return 1; },
+        'DESTROY'      => sub { undef },
+    );
+
+    my @mine = ( '-o' => 'StrictHostKeyChecking=yes', '-o' => 'UserKnownHostsFile=/bogus/known_hosts' );
+    my $obj  = Net::OpenSSH::More->new(
+        'host'        => '127.0.0.1',
+        'port'        => $listener->sockport(),
+        'home'        => $home,
+        'password'    => 'mock',
+        'retry_max'   => 2,
+        'no_cache'    => 1,
+        'master_opts' => [@mine],
+    );
+
+    is( ref $obj,    'Net::OpenSSH::More', "Connected on the second attempt" );
+    is( scalar @got, 2,                    "after two attempts" );
+    foreach my $attempt ( 1, 2 ) {
+        my @opts = @{ $got[ $attempt - 1 ]{'master_opts'} };
+        is( [ @opts[ 0 .. $#mine ] ],                                   \@mine, "attempt $attempt puts the options of the caller first, where ssh keeps them" );
+        is( scalar( grep { $_ eq 'StrictHostKeyChecking=yes' } @opts ), 1,      "and once, not once for each attempt before it" );
+        ok( scalar( grep { $_ eq 'StrictHostKeyChecking=no' } @opts ), "and the defaults of the module still follow them" );
+    }
+};
+
 done_testing();
 
 1;

@@ -31,7 +31,7 @@ Net::OpenSSH::More
 
 =head1 DESCRIPTION
 
-Submodule of Net::OpenSSH that contains many methods that were
+A subclass of Net::OpenSSH that contains many methods that were
 otherwise left "as an exercise to the reader" in the parent module.
 
 Highlights:
@@ -294,7 +294,10 @@ $init_ssh = sub {
         }
         $opts->{'strict_mode'} = 0;
 
+        # The caller's options go first, because ssh keeps the first value
+        # that it reads for an option.  So a caller can check host keys.
         $opts->{'master_opts'} = [
+            @{ $opts->{'_caller_master_opts'} },
             '-o' => 'StrictHostKeyChecking=no',
             '-o' => 'GSSAPIAuthentication=no',
             '-o' => 'UserKnownHostsFile=/dev/null',
@@ -735,6 +738,23 @@ waiting for a machine that is still being built, whose authorized_keys is
 written well after sshd starts answering -- and lower retry_max, or pass
 no_agent, if that machine is also likely to be counting.
 
+=item
+
+master_opts - An ARRAYREF of options for the ssh of the master, as Net::OpenSSH
+takes them.  They go before the options of this module, and ssh keeps the first
+value that it reads for an option.  So they win.  By default this module checks
+no host key.  To check host keys against a file of known hosts, pass this:
+
+    master_opts => [
+        -o => 'StrictHostKeyChecking=yes',
+        -o => "UserKnownHostsFile=$known_hosts",
+    ],
+
+They apply only to a master that this object starts.  A connection from the
+cache, or a master that the environment names, keeps the options that it was
+opened with.  So pass no_cache with them, and do not set
+NET_OPENSSH_MASTER_<host>_<user>.
+
 =back
 
 =back
@@ -755,7 +775,7 @@ If all methods therein fail, we will die, as nothing will likely work at that po
 It is important to be aware of this if your remove host has something like fail2ban or cPHulkd
 enabled which monitors and blocks access based on failed login attempts. If this is you,
 ensure that you have not configured things in a way as to accidentally lock yourself out
-of the remote host just because you fatfingered a connection detail in the constructor.
+of the remote host just because you mistyped a connection detail in the constructor.
 
 =head3 A note on file permissions
 
@@ -780,7 +800,10 @@ sub new {
 
     # Set defaults, check if we can return early
     %opts = ( %defaults, %opts );
-    $opts{'_cache_index'} = "$opts{'user'}_$opts{'host'}_$opts{'port'}";
+
+    # Kept apart, because each attempt to connect builds master_opts again.
+    $opts{'_caller_master_opts'} = delete( $opts{'master_opts'} ) // [];
+    $opts{'_cache_index'}        = "$opts{'user'}_$opts{'host'}_$opts{'port'}";
 
     # A cached object is only worth having if it still reaches the machine it
     # was built for. Rebuild a host at the same address -- which is an ordinary
@@ -1030,7 +1053,7 @@ sub diag {
 =head2 cmd
 
 Execute specified command via SSH. If first arg is HASHREF, then it uses that as options.
-Command is specifed as a LIST, as that's the easiest way to ensure escaping is done correctly.
+Command is specified as a LIST, as that's the easiest way to ensure escaping is done correctly.
 
 $opts HASHREF:
 C<no_stderr> - Boolean - Whether or not to discard STDERR.
@@ -1047,7 +1070,7 @@ then commands are executed in a persistent Expect session to cut down on forks,
 and in general be more efficient.
 
 However, some things can hang this up.
-Unterminated Heredoc & strings, for instance.
+A heredoc or a string that does not end, for instance.
 Also, long running commands that emit no output will time out.
 Also, be careful with changing directory;
 this can cause unexpected side-effects in your code.
@@ -1315,7 +1338,7 @@ sub cmd_stream {
 
 cPanel, L.L.C. - in particularly the QA department (which the authors once were in).
 Many of the ideas for this module originated out of lessons learned from our time
-writing a ssh based remote teststuite for testing cPanel & WHM.
+writing a ssh based remote test suite for testing cPanel & WHM.
 
 Chris Eades - For the original module this evolved from at cPanel over the years.
 

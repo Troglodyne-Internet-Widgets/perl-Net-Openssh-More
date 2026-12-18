@@ -32,6 +32,8 @@ backends
 BackPAN
 backtick
 basename
+bdraco
+Bool
 bugtracker
 checksummed
 checksumming
@@ -49,15 +51,19 @@ chroot
 chrooted
 chrooting
 chroots
+chsh
 CIDR
 CIDRs
 CLI
+cmd
 codename
 coderef
 config
 configs
 CPAN
+cPanel
 cpanm
+cPHulkd
 CPUs
 cron
 crons
@@ -69,8 +75,11 @@ deduplicates
 deduplicating
 dep
 deps
+dest
+destructor
 dev
 DHCP
+diag
 dir
 distro
 distros
@@ -82,6 +91,7 @@ dotfiles
 dryrun
 DSN
 dzil
+Eades
 ECDSA
 ENV
 env
@@ -92,6 +102,7 @@ formatter
 formatters
 FQDN
 GiB
+Goodell
 GraphQL
 greppable
 hardcode
@@ -100,6 +111,7 @@ hardcodes
 hardcoding
 hashref
 heredoc
+homedir
 hostname
 hotplug
 HTTPS
@@ -112,10 +124,12 @@ JSON
 keypair
 keyspace
 KiB
+Koston
 LDAP
 LDAPS
 LDIF
 lifecycle
+Lightsey
 lookups
 loopback
 lowercased
@@ -147,6 +161,7 @@ NONINFRINGEMENT
 NTP
 OAuth
 OOM
+OpenSSH
 overcommit
 overcommits
 overcommitted
@@ -155,8 +170,10 @@ passwordless
 PCI
 PCIe
 PEM
+perl
 perlcritic
 perltidy
+PID
 PKI
 plaintext
 POSIX
@@ -165,6 +182,7 @@ preflight
 proxied
 proxying
 readdir
+reconnection
 recurse
 recursed
 recurses
@@ -173,6 +191,7 @@ regenerable
 renderer
 repo
 repos
+Rikus
 RPC
 RSA
 rsync
@@ -189,8 +208,11 @@ SMTP
 SRV
 sshd
 SSL
+STDERR
+stderr
 stdin
 stdout
+Str
 Subclasses
 subdir
 subdirectory
@@ -216,6 +238,9 @@ TLDs
 TLS
 TODO
 toolchain
+Trost
+truthy
+TTY
 TXT
 udev
 UDP
@@ -244,4 +269,5 @@ VPN
 VPNs
 WAL
 whitespace
+WHM
 YAML
